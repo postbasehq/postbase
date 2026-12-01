@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { clearOAuthCookies, requestHost } from "@/lib/oauth-cookies";
 import { getCurrentOrgId } from "@/lib/org";
 import { encryptJson } from "@/lib/crypto";
 import { exchangeCode, getChannel, hasRequiredScopes, type YouTubeTokens } from "@/lib/platforms/youtube";
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
 
   const fail = (reason: string) => {
     const res = NextResponse.redirect(`${APP_URL}/channels?error=${reason}`);
-    res.cookies.delete("yt_oauth_state");
+    clearOAuthCookies(res.cookies, requestHost(request), "yt_oauth_state");
     return res;
   };
 
@@ -84,6 +85,6 @@ export async function GET(request: Request) {
   }
 
   const res = NextResponse.redirect(`${APP_URL}/channels?connected=youtube`);
-  res.cookies.delete("yt_oauth_state");
+  clearOAuthCookies(res.cookies, requestHost(request), "yt_oauth_state");
   return res;
 }

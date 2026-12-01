@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { openPick, PICK_COOKIE, saveMetaChannels } from "@/lib/meta-connect";
+import { clearOAuthCookies } from "@/lib/oauth-cookies";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canManageOrg, getCurrentOrgId, getOrgRole } from "@/lib/org";
@@ -1011,7 +1012,7 @@ export async function connectMetaAccounts(formData: FormData) {
   const orgId = await getCurrentOrgId();
   const jar = await cookies();
   const pick = openPick(jar.get(PICK_COOKIE)?.value, orgId);
-  jar.delete(PICK_COOKIE);
+  clearOAuthCookies(jar, (await headers()).get("host") ?? "", PICK_COOKIE);
   if (!pick || !orgId) redirect("/channels?error=pick_expired");
 
   const ids = formData.getAll("account").map(String).filter(Boolean);
@@ -1031,6 +1032,6 @@ export async function connectMetaAccounts(formData: FormData) {
 
 /** Close the picker without connecting anything. */
 export async function cancelMetaPick() {
-  (await cookies()).delete(PICK_COOKIE);
+  clearOAuthCookies(await cookies(), (await headers()).get("host") ?? "", PICK_COOKIE);
   redirect("/channels");
 }

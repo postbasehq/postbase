@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { clearOAuthCookies, requestHost } from "@/lib/oauth-cookies";
 import { getCurrentOrgId } from "@/lib/org";
 import { encryptJson } from "@/lib/crypto";
 import { exchangeCode, getUser, type TikTokTokens } from "@/lib/platforms/tiktok";
@@ -20,8 +21,8 @@ export async function GET(request: Request) {
 
   const fail = (reason: string) => {
     const res = NextResponse.redirect(`${APP_URL}/channels?error=${reason}`);
-    res.cookies.delete("tt_oauth_state");
-    res.cookies.delete("tt_oauth_verifier");
+    clearOAuthCookies(res.cookies, requestHost(request), "tt_oauth_state");
+    clearOAuthCookies(res.cookies, requestHost(request), "tt_oauth_verifier");
     return res;
   };
 
@@ -71,7 +72,7 @@ export async function GET(request: Request) {
   }
 
   const res = NextResponse.redirect(`${APP_URL}/channels?connected=tiktok`);
-  res.cookies.delete("tt_oauth_state");
-  res.cookies.delete("tt_oauth_verifier");
+  clearOAuthCookies(res.cookies, requestHost(request), "tt_oauth_state");
+  clearOAuthCookies(res.cookies, requestHost(request), "tt_oauth_verifier");
   return res;
 }

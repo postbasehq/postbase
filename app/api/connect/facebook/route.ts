@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { oauthCookieOptions, requestHost } from "@/lib/oauth-cookies";
 import { authorizeUrl, metaConfigured, FACEBOOK_SCOPES } from "@/lib/platforms/meta";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-const cookieOpts = { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/", maxAge: 600 };
 
 // Start the Facebook Page (Facebook Login) OAuth flow.
-export async function GET() {
+export async function GET(request: Request) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -24,6 +24,6 @@ export async function GET() {
       scopes: FACEBOOK_SCOPES,
     }),
   );
-  res.cookies.set("fb_oauth_state", state, cookieOpts);
+  res.cookies.set("fb_oauth_state", state, oauthCookieOptions(requestHost(request)));
   return res;
 }

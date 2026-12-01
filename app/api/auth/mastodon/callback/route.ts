@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { clearOAuthCookies, requestHost } from "@/lib/oauth-cookies";
 import { getCurrentOrgId } from "@/lib/org";
 import { decryptJson, encryptJson } from "@/lib/crypto";
 import { exchangeCode, verifyAccount, type MastodonTokens } from "@/lib/platforms/mastodon";
@@ -19,7 +20,7 @@ type Pending = { instance: string; client_id: string; client_secret: string; sta
 export async function GET(request: Request) {
   const fail = (reason: string) => {
     const res = NextResponse.redirect(`${APP_URL}/channels?error=${reason}`);
-    res.cookies.delete("mastodon_oauth");
+    clearOAuthCookies(res.cookies, requestHost(request), "mastodon_oauth");
     return res;
   };
 
@@ -86,6 +87,6 @@ export async function GET(request: Request) {
   }
 
   const res = NextResponse.redirect(`${APP_URL}/channels?connected=mastodon`);
-  res.cookies.delete("mastodon_oauth");
+  clearOAuthCookies(res.cookies, requestHost(request), "mastodon_oauth");
   return res;
 }

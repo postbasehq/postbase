@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { clearOAuthCookies, oauthCookieOptions, requestHost } from "@/lib/oauth-cookies";
 import { getCurrentOrgId } from "@/lib/org";
 import { exchangeCode, getMeId, longLivedToken } from "@/lib/platforms/meta";
 import { listMetaOptions, PICK_COOKIE, PICK_TTL_S, saveMetaChannels, sealPick } from "@/lib/meta-connect";
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
 
   const done = (query: string) => {
     const res = NextResponse.redirect(`${APP_URL}/channels?${query}`);
-    res.cookies.delete("fb_oauth_state");
+    clearOAuthCookies(res.cookies, requestHost(request), "fb_oauth_state");
     return res;
   };
   const fail = (reason: string) => done(`error=${reason}`);
@@ -52,13 +53,7 @@ export async function GET(request: Request) {
     // Several accounts: ask which to connect.
     if (options.length > 1) {
       const res = done("pick=facebook");
-      res.cookies.set(PICK_COOKIE, sealPick({ ...pick, orgId }), {
-        httpOnly: true,
-        secure: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: PICK_TTL_S,
-      });
+      res.cookies.set(PICK_COOKIE, sealPick({ ...pick, orgId }), oauthCookieOptions(requestHost(request), PICK_TTL_S));
       return res;
     }
 
